@@ -104,9 +104,7 @@ fileInput.addEventListener('change', async event => {
                         if (!skip) out += '-';
                         i += 2;
                     }
-                    else if (src[i + 1] === '-' || src[i + 1] === '*' || src[i + 1] === ':' || src[i + 1] === '|') {
-                        i += 2;
-                    }
+                    else if (src[i + 1] === '-' || src[i + 1] === '*' || src[i + 1] === ':' || src[i + 1] === '|') i += 2;
                     else if (src[i + 1] === '\n' || src[i + 1] === '\r') {
                         if (!skip) out += '\n';
                         i += 2;
@@ -153,12 +151,8 @@ fileInput.addEventListener('change', async event => {
         }
         else if (bytes[0] === 0x50 && bytes[1] === 0x4B) {
             const zip = await window.JSZip.loadAsync(buf);
-            if (zip.file('content.xml') && zip.file('mimetype')) {
-                text = collectXmlText(new DOMParser().parseFromString(await zip.file('content.xml').async('string'), 'application/xml').documentElement, new Set(['p', 'h', 'list-item', 'table-row']));
-            }
-            else if (zip.file('word/document.xml')) {
-                text = (await window.mammoth.extractRawText({ arrayBuffer: buf })).value;
-            }
+            if (zip.file('content.xml') && zip.file('mimetype')) text = collectXmlText(new DOMParser().parseFromString(await zip.file('content.xml').async('string'), 'application/xml').documentElement, new Set(['p', 'h', 'list-item', 'table-row']));
+            else if (zip.file('word/document.xml')) text = (await window.mammoth.extractRawText({ arrayBuffer: buf })).value;
             else throw new Error(`Unsupported file format: ${event.target.files[0].name}`);
         }
         else if (bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
@@ -192,9 +186,7 @@ fileInput.addEventListener('change', async event => {
                 .replace(/[\u000B\u000C]/g, '\n')
                 .replace(/\u0001|\u0008/g, '');
         }
-        else if (ext === 'wri') {
-            text = decodeBytes(bytes.subarray(0x80, Math.max(0x80, Math.min(new DataView(buf).getUint32(0x0E, true) || buf.byteLength, buf.byteLength))), 'windows-1252').replace(/\u000C/g, '\n');
-        }
+        else if (ext === 'wri') text = decodeBytes(bytes.subarray(0x80, Math.max(0x80, Math.min(new DataView(buf).getUint32(0x0E, true) || buf.byteLength, buf.byteLength))), 'windows-1252').replace(/\u000C/g, '\n');
         else if (ext === 'rtfd') throw new Error('RTFD is a folder bundle. Choose the TXT.rtf file inside it.');
         else if (['pdf', 'doc', 'docx', 'odt'].includes(ext)) throw new Error(`Could not read this ${ext.toUpperCase()} file.`);
         else text = decodeBytes(bytes);
